@@ -8,3 +8,4 @@
 %   fiach           - Run the FIACH pipeline on NIfTI/Analyze data.
 %   fiach_gui       - Open the standalone FIACH graphical interface.
 %   fiach_bold_contrast - Calculate the deterministic BOLD threshold.
+%   fiach_processing_steps_viewer - Compare original, FIACH, and nuisance-GLM data.

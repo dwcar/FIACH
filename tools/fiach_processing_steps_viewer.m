@@ -3,7 +3,8 @@ function result = fiach_processing_steps_viewer(varargin)
 %
 %   RESULT = FIACH_PROCESSING_STEPS_VIEWER() uses the current MATLAB folder
 %   when it contains FIACH filt_*.nii outputs; otherwise it prompts for the
-%   run folder. It projects each in-mask voxel's interpolated FIACH
+%   run folder. The run may be one 4-D NIfTI or a sequence of 3-D volumes.
+%   It projects each in-mask voxel's interpolated FIACH
 %   timecourse away from the motion-plus-FIACH nuisance subspace, writes
 %   float32 glm_filt_*.nii volumes, and opens a synchronized three-panel
 %   movie viewer.
@@ -91,8 +92,15 @@ function result = fiach_processing_steps_viewer(varargin)
     if exist(opts.OutputFolder, 'dir') ~= 7
         mkdir(opts.OutputFolder);
     end
-    glmFiles = makeGlmFilenames(filteredFiles, opts.OutputFolder);
+    glmFiles = makeGlmFilenames(filteredFiles, opts.OutputFolder, nFrames);
     outputsExist = all(cellfun(@(file) exist(file, 'file') == 2, glmFiles));
+    if outputsExist && numel(glmFiles) == 1 && nFrames > 1
+        try
+            outputsExist = numel(spm_vol(glmFiles{1})) == nFrames;
+        catch
+            outputsExist = false;
+        end
+    end
     if opts.OverwriteGLM || ~outputsExist
         glmFiles = writeGlmSeries(Vfiltered, glmFiles, mask, design.basis);
     end
@@ -157,7 +165,7 @@ function requireSpm()
     for index = 1:numel(required)
         if exist(required{index}, 'file') ~= 2
             error('fiach_processing_steps_viewer:SPMNotFound', ...
-                'SPM12 must be on the MATLAB path. Missing: %s', required{index});
+                'SPM12 or SPM25 must be on the MATLAB path. Missing: %s', required{index});
         end
     end
 end
@@ -174,17 +182,40 @@ function [originalFiles, filteredFiles, frames] = matchSeries(folder)
             'No filt_*.nii files were found in %s.', folder);
     end
     names = {listing.name};
+    if numel(names) == 1
+        candidate = fullfile(folder, names{1});
+        candidateVolumes = spm_vol(candidate);
+        if numel(candidateVolumes) > 1
+            filteredFiles = {candidate};
+            originalFiles = {fullfile(folder, names{1}(6:end))};
+            if exist(originalFiles{1}, 'file') ~= 2
+                error('fiach_processing_steps_viewer:OriginalFileMissing', ...
+                    'Original 4-D image corresponding to the filtered image is missing: %s', ...
+                    originalFiles{1});
+            end
+            frames = (1:numel(candidateVolumes)).';
+            return;
+        end
+    end
+
     frames = nan(numel(names), 1);
-    keep = false(numel(names), 1);
     for index = 1:numel(names)
         token = regexp(names{index}, '_(\d+)\.nii$', 'tokens', 'once');
         if ~isempty(token)
             frames(index) = str2double(token{1});
-            keep(index) = true;
         end
     end
-    names = names(keep);
-    frames = frames(keep);
+    if numel(names) == 1 && isnan(frames(1))
+        frames(1) = 1;
+    elseif any(isnan(frames))
+        error('fiach_processing_steps_viewer:AmbiguousSeries', ...
+            ['Expected one 4-D filtered image or 3-D files with a numeric ' ...
+             'volume suffix (for example, filt_run_0001.nii).']);
+    end
+    if numel(unique(frames)) ~= numel(frames)
+        error('fiach_processing_steps_viewer:DuplicateFrames', ...
+            'Filtered 3-D image names contain duplicate volume numbers.');
+    end
     [frames, order] = sort(frames);
     names = names(order);
     filteredFiles = cellfun(@(name) fullfile(folder, name), names, 'UniformOutput', false);
@@ -202,7 +233,7 @@ end
 function validateVolumeSeries(left, right, expectedFrames)
     if numel(left) ~= expectedFrames || numel(right) ~= expectedFrames
         error('fiach_processing_steps_viewer:Unexpected4DFile', ...
-            'Each series must contain one 3-D file per frame.');
+            'Original, filtered, and GLM series must contain the same number of frames.');
     end
     if ~isequal(left(1).dim(1:3), right(1).dim(1:3))
         error('fiach_processing_steps_viewer:DimensionMismatch', ...
@@ -269,7 +300,12 @@ function [design, info] = buildNuisanceDesign(motionFile, regressorFile, nFrames
 end
 
 
-function files = makeGlmFilenames(filteredFiles, outputFolder)
+function files = makeGlmFilenames(filteredFiles, outputFolder, nFrames)
+    if numel(filteredFiles) == 1 && nFrames > 1
+        [~, name, extension] = fileparts(filteredFiles{1});
+        files = {fullfile(outputFolder, ['glm_' name extension])};
+        return;
+    end
     files = cell(size(filteredFiles));
     for index = 1:numel(filteredFiles)
         [~, name, extension] = fileparts(filteredFiles{index});
@@ -280,6 +316,7 @@ end
 
 function outputFiles = writeGlmSeries(Vfiltered, outputFiles, mask, basis)
     nFrames = numel(Vfiltered);
+    isFourDOutput = numel(outputFiles) == 1 && nFrames > 1;
     maskIndices = find(mask);
     nVoxels = numel(maskIndices);
     filteredMatrix = zeros(nFrames, nVoxels, 'single');
@@ -300,10 +337,17 @@ function outputFiles = writeGlmSeries(Vfiltered, outputFiles, mask, basis)
         volume = double(spm_read_vols(Vfiltered(frame)));
         volume(maskIndices) = double(cleanedMatrix(frame, :));
         Vout = Vfiltered(frame);
-        Vout.fname = outputFiles{frame};
         Vout.dt = [16 0]; % float32 retains the continuous GLM projection.
         Vout.pinfo = [1; 0; 0];
         Vout.descrip = 'FIACH interpolated + motion/FIACH nuisance GLM';
+        if isFourDOutput
+            Vout.fname = outputFiles{1};
+            Vout.n = [frame 1];
+            Vout = spm_create_vol(Vout);
+        else
+            Vout.fname = outputFiles{frame};
+            Vout.n = [1 1];
+        end
         spm_write_vol(Vout, volume);
     end
     fprintf('Wrote %d nuisance-GLM volumes to %s.\n', nFrames, fileparts(outputFiles{1}));

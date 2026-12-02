@@ -85,11 +85,12 @@ voxel-array index and report the header discrepancy.
   output comparison.
 - `fiach_compare_pca_regressors`: sign/order-aligned PCA comparison.
 - `fiach_processing_steps_viewer`: original, FIACH-filtered/interpolated, and
-  motion-plus-FIACH nuisance-GLM stages with three linked voxel traces.
+  motion-plus-FIACH nuisance-GLM stages with a synchronized three-panel movie
+  and linked voxel traces. Supports a single 4-D NIfTI or sequential 3-D files.
 
-For a new dataset, set MATLAB's current folder to the FIACH run folder and call
-`fiach_processing_steps_viewer`. It uses that folder when it finds
-`filt_*.nii`; otherwise it opens a folder picker. For scripts or batch jobs,
+See the [processing-steps viewer guide](docs/PROCESSING_STEPS_VIEWER.md) for
+setup, required files, playback controls, generated GLM images, and reports.
+For a new dataset, call `fiach_processing_steps_viewer` from the run folder, or
 pass the folder explicitly:
 
 ```matlab
@@ -98,7 +99,8 @@ result = fiach_processing_steps_viewer('RunFolder', runFolder);
 
 The run folder should contain the original and `filt_*.nii` volumes, the
 realignment `rp_*.txt`, and `noise_basis6.txt`. By default the mask is read
-from the adjacent `<runFolder>_fiach_diagnostics` folder.
+from the adjacent `<runFolder>_fiach_diagnostics` folder. The viewer guide
+documents the full 4-D and 3-D workflows, file requirements, and outputs.
 
 ## Repository layout
 

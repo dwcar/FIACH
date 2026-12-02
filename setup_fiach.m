@@ -20,8 +20,7 @@ function paths = setup_fiach(varargin)
     end
     if exist('spm', 'file') ~= 2
         error('setup_fiach:SPMNotOnPath', ...
-            'SPM was not found. Call setup_fiach(''SPMRoot'', <SPM-folder>) ' ...
-            'for SPM12 or SPM25.');
+            'SPM was not found; provide the SPM12 or SPM25 folder as SPMRoot.');
     end
     spm('defaults', 'fmri');
 
