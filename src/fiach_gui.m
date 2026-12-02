@@ -273,7 +273,7 @@ function fig = fiach_gui()
         cleaner = onCleanup(@() fclose(fid));
         savedAt = char(datetime('now', 'Format', 'yyyy-MM-dd HH:mm:ss'));
         fprintf(fid, '%% FIACH batch script saved by fiach_gui on %s\n', savedAt);
-        fprintf(fid, '%% Add SPM12 and the folder containing fiach.m to the MATLAB path first.\n\n');
+        fprintf(fid, '%% Add SPM12 or SPM25 and the FIACH package to the MATLAB path first.\n\n');
         fprintf(fid, 'functional = { ...\n');
         for i = 1:numel(functional)
             comma = ',';

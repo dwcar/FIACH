@@ -1,5 +1,5 @@
 function paths = setup_fiach(varargin)
-%SETUP_FIACH Add the packaged MATLAB FIACH implementation and SPM12 to path.
+%SETUP_FIACH Add the packaged MATLAB FIACH implementation and SPM to path.
 
     repositoryRoot = fileparts(mfilename('fullpath'));
     parser = inputParser;
@@ -20,7 +20,8 @@ function paths = setup_fiach(varargin)
     end
     if exist('spm', 'file') ~= 2
         error('setup_fiach:SPMNotOnPath', ...
-            'SPM12 was not found. Call setup_fiach(''SPMRoot'', <spm12-folder>).');
+            'SPM was not found. Call setup_fiach(''SPMRoot'', <SPM-folder>) ' ...
+            'for SPM12 or SPM25.');
     end
     spm('defaults', 'fmri');
 

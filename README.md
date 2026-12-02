@@ -11,21 +11,26 @@ The upstream reference is [tierneytim/FIACH](https://github.com/tierneytim/FIACH
 ## Requirements
 
 - MATLAB R2022b or newer (R2022b is the validated version).
-- SPM12 on the MATLAB path or supplied to `setup_fiach`.
+- SPM12 or SPM25 on the MATLAB path or supplied to `setup_fiach`.
 - Statistics and Machine Learning Toolbox only when using the optional
   `GMMMethod='ModifiedICH'`; it is not required for the R-compatible default.
 - Git LFS for cloning or pushing the packaged NIfTI test data.
 
-SPM12 and MATLAB are not bundled.
+SPM and MATLAB are not bundled. The package includes an SPM Toolbox launcher
+and a Batch interface; see [SPM toolbox installation](docs/SPM_TOOLBOX.md).
 
 ## Setup and GUI
 
 From the repository root:
 
 ```matlab
-setup_fiach('SPMRoot', 'C:\path\to\spm12')
+setup_fiach('SPMRoot', 'C:\path\to\spm')
 fiach_gui
 ```
+
+When installed under `<SPM>/toolbox/FIACH`, launch from SPM's **Tools > FIACH**
+menu, or add a **FIACH denoising** module from the SPM Batch interface. The
+standalone `fiach_gui` remains available as well.
 
 For an R-compatible command-line run:
 

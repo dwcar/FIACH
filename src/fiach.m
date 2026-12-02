@@ -31,10 +31,13 @@ function results = fiach(input, t, tr, varargin)
 %
 %   Notes
 %   -----
+%   SPM volume-index lists that all refer to one 4-D source file are written
+%   back as one 4-D corrected image. Distinct 3-D input files remain distinct.
+%
 %   This is a direct MATLAB translation of the main R function and its
 %   private helpers, not a wrapper around run_fiach_DC_modified_ICH.m.
 %   It deliberately uses FIACH's DCT implementation rather than SPM's
-%   spm_filter so that the high-pass step matches R/highPass.R. SPM12 must
+%   spm_filter so that the high-pass step matches R/highPass.R. SPM12 or SPM25 must
 %   be on the MATLAB path for image I/O. SPM writes uncompressed NIfTI
 %   output even when the input is .nii.gz.
 %
@@ -286,7 +289,7 @@ function fiach_require_spm()
     required = {'spm_vol', 'spm_read_vols', 'spm_create_vol', 'spm_write_vol', 'spm_type'};
     for i = 1:numel(required)
         if exist(required{i}, 'file') ~= 2
-            error('fiach:SPMNotFound', ['SPM12 is required for NIfTI I/O. Add the SPM12 ' ...
+            error('fiach:SPMNotFound', ['SPM12 or SPM25 is required for NIfTI I/O. Add the SPM ' ...
                 'directory to the MATLAB path before calling fiach. Missing: %s'], required{i});
         end
     end
@@ -822,7 +825,9 @@ end
 
 
 function outputFiles = fiach_write_functional(data, V, inputFiles, extension, overwrite)
-    if numel(inputFiles) == 1
+    sourceFiles = cellfun(@fiach_strip_volume_index, inputFiles, 'UniformOutput', false);
+    oneSource = all(strcmp(sourceFiles, sourceFiles{1}));
+    if numel(inputFiles) == 1 || oneSource
         [folder, base, ~] = fiach_file_parts(inputFiles{1});
         outputFiles = {fullfile(folder, ['filt_' base extension])};
         fiach_write_4d(data, V(1), outputFiles{1}, overwrite);
